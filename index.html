@@ -65,6 +65,7 @@
   </div>
   <div class="go"><button id="go">출전하기</button><button id="how" class="txt">조작과 요령</button></div>
   <p id="rec"></p>
+  <a href="https://nekarose.github.io/madgames/privacy/" target="_blank" rel="noopener" style="font:14px system-ui,sans-serif;color:var(--dim)">방문 집계 안내</a>
 </main>
 
 <section id="help" class="scr veil" hidden>
@@ -103,9 +104,10 @@
 <script>
 // game.js 가 시작도 못 하고 멈추면 까닭을 알린다
 { const say = t => { document.querySelector('#boot p').textContent = t; };
-  addEventListener('error', e => { if (document.body.classList.contains('load') && (e.message || e.target.tagName === 'SCRIPT')) say(document.createElement('canvas').getContext('webgl2') ? '그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.' : '이 브라우저는 3D 화면을 지원하지 않아요. 최신 크롬이나 사파리로 열어 주세요.'); }, true);
+  addEventListener('error', e => { if (document.body.classList.contains('load') && (e.message || (e.target.tagName === 'SCRIPT' && !e.target.dataset.goatcounter))) say(document.createElement('canvas').getContext('webgl2') ? '그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.' : '이 브라우저는 3D 화면을 지원하지 않아요. 최신 크롬이나 사파리로 열어 주세요.'); }, true);
   document.querySelector('#gl').addEventListener('webglcontextlost', () => { document.body.classList.add('load'); say('화면이 끊겼어요. 새로고침해 주세요.'); }); }
 </script>
+<script data-goatcounter="https://nekarose.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script type="module" src="js/game.js"></script>
 </body>
 </html>

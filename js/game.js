@@ -30,6 +30,7 @@ const TEAMS = [ // 이름은 모두 지어낸 것이다
     w: [['누르베코바', { clean: 0, face: 3, lens: 0x88ddff, num: '40', size: .92, tone: [1.03, .98, .95] }]],
     m: [['아흐메토프', { face: 0, lens: 0x88ddff, num: '40' }]] },
 ];
+const count = n => { try { window.goatcounter?.count?.({ path: 'shorttrack/' + n, title: 'shorttrack/' + n, event: true }); } catch { } }; // 방문 집계: 무엇을 했는지 이름만 보낸다
 const store = { get: () => { try { return JSON.parse(localStorage.shorttrack || '{}'); } catch { return {}; } }, set: o => { try { localStorage.shorttrack = JSON.stringify({ ...store.get(), ...o }); } catch { } } };
 const fmt = t => t >= 60 ? `${t / 60 | 0}:${(t % 60).toFixed(2).padStart(5, '0')}` : t.toFixed(2);
 
@@ -172,13 +173,13 @@ function on(e) {
 // ---------------------------------------------------------------- 흐름
 const mode = m => { G.mode = m; G.t = 0; B.className = [m === 'load' ? 'load' : '', m === 'title' ? 'title' : '', m === 'race' || m === 'set' ? 'race' : '', B.classList.contains('touch') ? 'touch' : ''].join(' ').trim(); };
 function title() { caption(null); cast('500', 0); race.r.forEach((r, i) => { r.d = [2.2, 3.5, 1.5, 4.5][i]; r.p = [0, -1.6, -2.7, -3.4][i]; }); G.phase = 0; mode('title'); $('#end').hidden = $('#pause').hidden = true; snd.mood = 0; arena.board(null); post.fin.uniforms.uPk.value = 0; for (const c of Object.values(fx.cue)) c.m.visible = false; menu(); }
-function begin(skip) {
+function begin(skip) { count('start');
   cast(G.kind, G.lvl); $('#end').hidden = $('#pause').hidden = true; G.phase = 0; G.photo = false; G.last = 0; G.fs = 0; G.paused = false; C.key = ''; G.ts = 1; G.slow = 0; line = race.r.map(r => act(r)).sort((a, b) => a.r.me - b.r.me); G.shot = line.length > 4 ? 1.15 : 1.4; snd.mood = 1; snd.cheer(.6); if (race.R.relay) for (const r of race.r) r.A.forEach((a, j) => { if (j) { a.q = r.p + 5.5 + (r.exP - 15) * .55 + (j - 1) * 7; a.d = -1.9 - r.i * .75; } });
   arena.board(race); if (skip) ready(); else mode('intro');
 }
 function ready() { caption(null); mode('set'); G.phase = 1; G.gun = 0; call('제자리에'); }
 function falseStart() { snd.whistle(); if (++G.fs > 1) { race.me.dq = true; race.me.place = race.r.length; race.me.time = 0; race.me.why = '부정 출발 두 번'; call(''); results(); return; } toast('부정 출발', 'r', '총소리를 듣고 출발. 한 번 더면 실격'); G.phase = 1; G.t = -1.2; G.gun = 0; call(''); }
-function finish() { G.photo = false; G.ts = 1; mode('done'); snd.mood = 0; if (race.me.rank === 1 && !race.me.dq) snd.horn(); call(''); G.last = 0; }
+function finish() { count('finish'); G.photo = false; G.ts = 1; mode('done'); snd.mood = 0; if (race.me.rank === 1 && !race.me.dq) snd.horn(); call(''); G.last = 0; }
 function results() {
   const me = race.me, o = [...race.r]; for (const r of o) if (!r.place) r.time = race.t + (race.D - r.p) / Math.max(r.v, 9); o.sort((a, b) => a.dq - b.dq || (a.time || 1e9) - (b.time || 1e9)); const n = o.indexOf(me) + 1, key = bestKey(), best = { ...(store.get().best || {}) }, rec = !me.dq && n && (!best[key] || me.time < best[key]); if (rec) { best[key] = me.time; store.set({ best }); }
   const b = $('#end'); b.querySelector('.ev').textContent = SEX[G.sex] + ' ' + race.R.name + ' · ' + LEVEL[G.lvl].name; const h = b.querySelector('h2'); h.textContent = me.dq ? '실격' : n === 1 ? '금메달' : n === 2 ? '은메달' : n === 3 ? '동메달' : n + '위'; h.className = n === 1 && !me.dq ? 'w' : ''; b.querySelector('.why').textContent = me.dq ? me.why || '반칙 두 번으로 실격됐다.' : '';
@@ -238,5 +239,5 @@ async function roster(sex, pr) {
 (async () => {
   let got = 0; const pr = n => { got += n; $('#boot i').style.setProperty('--p', clamp(got / (G.sex === 'w' ? 4.97e6 : 5.45e6)).toFixed(3)); };
   await Promise.all([roster(G.sex, pr), document.fonts.load('40px BHS', '쇼'), document.fonts.load('600 16px PRE', '쇼')]);
-  arena = new Arena(R, scene, Q); post = new Post(R, Q); fx = new Fx(scene, Q); resize(); addEventListener('resize', resize); title(); frame(.016); Object.assign(window, { G, C, K, frame, begin, title, press, ready, results, R, arena, post, fx, U, Skater, snd }); Object.defineProperties(window, { race: { get: () => race }, ath: { get: () => ath }, act: { value: act } }); window.READY = 1; requestAnimationFrame(t => { last = t; loop(t); });
+  arena = new Arena(R, scene, Q); post = new Post(R, Q); fx = new Fx(scene, Q); resize(); addEventListener('resize', resize); title(); frame(.016); Object.assign(window, { G, C, K, frame, begin, title, press, ready, results, R, arena, post, fx, U, Skater, snd }); Object.defineProperties(window, { race: { get: () => race }, ath: { get: () => ath }, act: { value: act } }); window.READY = 1; count('ready'); requestAnimationFrame(t => { last = t; loop(t); });
 })().catch(e => { console.error(e); $('#boot p').textContent = '그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.'; });
