@@ -35,25 +35,32 @@
   <div id="ring"><i></i></div>
   <div id="gear">
     <div id="spd"><b>0</b><span>km/h</span></div>
+    <div id="lane"><b></b><kbd data-t="코너">Space</kbd><div><em><span>꾹</span><span>떼기</span></em><i></i></div><u></u></div>
     <div id="bars"><div id="ki"><i></i><i></i><i></i><span>기세</span></div><div id="st"><i></i><span>체력</span></div></div>
   </div>
   <div id="pop"></div>
+  <div id="coach"><kbd></kbd><b></b></div>
 </div>
 <div id="cap"><b></b><span></span></div>
+<div id="card"><small></small><b></b><p></p></div>
 <div id="call"></div>
 
 <div id="pad">
   <div class="l"><button data-k="left" aria-label="인코스로">◀<small>인코스</small></button><button data-k="right" aria-label="아웃코스로">▶<small>아웃코스</small></button></div>
-  <div class="r"><button data-k="block" class="blk">막기</button><button data-k="act" class="act">추월</button><button data-k="push" class="push">질주</button></div>
+  <div class="r"><button data-k="block" class="blk">막기</button><button data-k="act" class="act">추월</button><button data-k="push" class="push">코너</button></div>
 </div>
 <button id="menuBtn" aria-label="일시정지"><i></i><i></i></button>
 
 <main id="title" class="scr">
   <h1>쇼트트랙</h1>
   <p class="lead">틈은 1초만 열린다. 먼저 파고들고, 먼저 막아라.</p>
+  <div class="row"><div class="pick sm" id="play" role="radiogroup" aria-label="방식">
+    <button role="radio" data-v="career"><b>선수 생활</b></button><button role="radio" data-v="free"><b>자유 경기</b></button>
+  </div>
   <div class="pick sm" id="sex" role="radiogroup" aria-label="선수">
     <button role="radio" data-v="w"><b>여자부</b></button><button role="radio" data-v="m"><b>남자부</b></button>
-  </div>
+  </div></div>
+  <ol id="road"></ol>
   <div class="pick" id="evt" role="radiogroup" aria-label="종목">
     <button role="radio" data-v="500"><b>500 m</b><span>4바퀴 반 · 4명</span></button>
     <button role="radio" data-v="1000"><b>1000 m</b><span>9바퀴 · 4명</span></button>
@@ -61,18 +68,18 @@
     <button role="radio" data-v="relay"><b>계주 2000 m</b><span>18바퀴 · 4개국 4인조</span></button>
   </div>
   <div class="pick sm" id="lvl" role="radiogroup" aria-label="난이도">
-    <button role="radio" data-v="0"><b>신예</b></button><button role="radio" data-v="1"><b>국가대표</b></button><button role="radio" data-v="2"><b>결승전</b></button>
+    <button role="radio" data-v="cup"><b>대회</b></button><button role="radio" data-v="0"><b>신예</b></button><button role="radio" data-v="1"><b>국가대표</b></button><button role="radio" data-v="2"><b>세계 정상</b></button>
   </div>
-  <div class="go"><button id="go">출전하기</button><button id="how" class="txt">조작과 요령</button></div>
+  <div class="go"><button id="go">출전하기</button><button id="train" class="ghost"></button><button id="how" class="txt">조작과 요령</button></div>
   <p id="rec"></p>
-  <a href="https://nekarose.github.io/madgames/privacy/" target="_blank" rel="noopener" style="font:14px system-ui,sans-serif;color:var(--dim)">방문 집계 안내</a>
+  <p class="foot"><button id="lang"></button><button id="edit"></button><button id="anew"></button><a href="https://nekarose.github.io/madgames/privacy/" target="_blank" rel="noopener">방문 집계 안내</a></p>
 </main>
 
 <section id="help" class="scr veil" hidden>
   <h2>조작과 요령</h2>
   <dl>
     <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>인코스 · 아웃코스로 줄을 바꾼다</dd>
-    <dt><kbd data-t="질주">Space</kbd></dt><dd>누르는 동안 질주. 체력을 쓴다</dd>
+    <dt><kbd data-t="코너">Space</kbd></dt><dd><b class="c">코너</b> 긴 막대가 오면 꾹 눌러 버티고, 끝나면 떼서 치고 나간다. 안 누르면 바깥으로 밀린다. 직선은 알아서 달린다</dd>
     <dt><kbd data-t="추월">J</kbd></dt><dd><b class="c">추월</b> 기세 한 칸으로 순간 가속. 결승선 앞에서는 날 내밀기, 계주에서는 밀어 주기</dd>
     <dt><kbd data-t="막기">K</kbd></dt><dd><b class="r">막기</b> 뒤에서 치고 나오는 상대의 길을 먼저 막는다. 성공하면 기세를 얻는다</dd>
     <dt class="kb"><kbd>C</kbd></dt><dd class="kb">시점 바꾸기</dd>
@@ -86,6 +93,23 @@
   <button class="close">알겠어요</button>
 </section>
 
+<section id="grow" class="scr veil" hidden>
+  <div class="hd"><h2>훈련</h2><p class="left"></p></div>
+  <h3>기본 능력</h3><div class="sk" id="base"></div>
+  <h3>장기</h3><div class="sk" id="arts"></div>
+  <div class="go"><button id="next">다음 경기</button><button id="back" class="txt">처음 화면</button></div>
+</section>
+
+<section id="make" class="scr" hidden>
+  <h2>선수 만들기</h2>
+  <p>어린 시절 얼굴은 저절로 만들어진다. 열두 살부터 이 얼굴로 자란다.</p>
+  <label class="nm">이름<input id="name" maxlength="10" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+  <div class="pick sm" id="tabs" role="radiogroup" aria-label="고칠 곳"></div>
+  <div id="knob"></div>
+  <div class="go"><button id="done"></button><button id="dice" class="ghost">아무 얼굴</button><button id="leave" class="txt">돌아가기</button></div>
+  <span class="who"></span><span class="who"></span>
+</section>
+
 <section id="pause" class="scr veil" hidden>
   <h2>잠시 멈춤</h2>
   <button id="res">계속하기</button><button id="re2" class="ghost">처음부터 다시</button><button id="quit" class="ghost">종목 고르기</button>
@@ -93,7 +117,7 @@
 </section>
 
 <section id="end" class="scr" hidden>
-  <p class="ev"></p><h2></h2><p class="why"></p>
+  <p class="ev"></p><h2></h2><p class="why"></p><p class="pt"></p>
   <ol></ol>
   <dl></dl>
   <div class="go"><button id="again">다시 달리기</button><button id="home" class="ghost">종목 고르기</button></div>
@@ -101,9 +125,10 @@
 
 <div id="boot"><h1>쇼트트랙</h1><div><i></i></div><p>얼음을 얼리는 중</p></div>
 <noscript><style>#boot{display:none!important}</style><p style="position:fixed;inset:0;z-index:50;display:grid;place-content:center;text-align:center">자바스크립트를 켜야 할 수 있는 게임이에요.</p></noscript>
+<script src="js/i18n.js"></script>
 <script>
 // game.js 가 시작도 못 하고 멈추면 까닭을 알린다
-{ const say = t => { document.querySelector('#boot p').textContent = t; };
+{ const say = t => { document.querySelector('#boot p').textContent = $t(t); };
   addEventListener('error', e => { if (document.body.classList.contains('load') && (e.message || (e.target.tagName === 'SCRIPT' && !e.target.dataset.goatcounter))) say(document.createElement('canvas').getContext('webgl2') ? '그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.' : '이 브라우저는 3D 화면을 지원하지 않아요. 최신 크롬이나 사파리로 열어 주세요.'); }, true);
   document.querySelector('#gl').addEventListener('webglcontextlost', () => { document.body.classList.add('load'); say('화면이 끊겼어요. 새로고침해 주세요.'); }); }
 </script>

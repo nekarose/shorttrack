@@ -1,11 +1,11 @@
 // 선수: 재질, 유니폼, 스케이팅 동작(전부 계산으로 만든다)
 import { THREE, V3, Q4, M4, v3, clamp, lerp, sstep, damp } from './core.js';
-import { Rig, euler, carry } from './rig.js';
+import { Rig, euler, carry } from './rig.js'; import { sculpt, fringe, eyeOf, plain, TONE, IRIS, HAIR, smile } from './face.js';
 
 export const U = { uTime: { value: 0 }, uRim: { value: new THREE.Color(.55, .72, 1.0) } };
 /** MeshStandardMaterial 에 코드 끼워 넣기. mask 0 이면 화면 모션 블러에서 빠진다 */
 export function patch(mat, { uni = {}, vpars = '', vmain = '', fpars = '', color = '', rough = '', normal = '', emissive = '', post = '', key, mask }) {
-  mat.fog = false; mat.onBeforeCompile = s => {
+  mat.userData.u = uni; mat.fog = false; mat.onBeforeCompile = s => {
     s.uniforms.uTime = U.uTime; for (const k in uni) s.uniforms[k] = uni[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${vpars}`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${vmain}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uTime;\n${fpars}`).replace('#include <color_fragment>', `#include <color_fragment>\n${color}`)
@@ -68,33 +68,49 @@ function gearMat(k) {
 // gMt/gRf 는 전역으로 둔다
 const g0 = gearMat; const gearM = k => { const m = g0(k), f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('float gPart,gBump,gCoat;', 'float gPart,gBump,gCoat,gMt,gRf;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gMt;').replace('metalnessFactor=gMt; if', 'if').replace('material.clearcoat = clearcoat;', 'material.clearcoat = gCoat;'); }; m.clearcoat = .5; m.clearcoatRoughness = .12; return m; };
 
-function skinM(tA, tN, tone) {
+/** 나이에 맞는 피부 그림. 모양은 나이를 따라 이어지고 그림은 셋(열두 살 · 열일곱 살 · 어른) */
+const skinOf = (tex, K) => K > .6 ? tex.kid : K ? tex.teen : tex.adult;
+const marks = (F, K, look) => K ? [0, 0] : F ? [F.scar, F.beard] : [0, look.beard || 0]; // 흉터와 수염은 어른에게만
+function skinM(tA, tN, tone, hair, frk, mk) {
   const m = new THREE.MeshStandardMaterial({ map: tA, roughness: .55 });
   return patch(m, {
-    key: 'skin', mask: 0, ...REST2, uni: { tSN: { value: tN }, uTone: { value: new THREE.Color(...tone) }, uRim: U.uRim }, fpars: FP + `uniform sampler2D tSN; uniform vec3 uTone,uRim;`,
-    color: `{ float ao=vAux.y; diffuseColor.rgb*=uTone*mix(vec3(.34,.18,.13),vec3(1.),smoothstep(0.,1.,ao)); float nose=exp(-pow(vR.x/.022,2.)-pow((vR.y-1.665)/.02,2.))*step(.1,vR.z); diffuseColor.rgb*=1.+vec3(.16,-.02,-.02)*nose; }`,
+    key: 'skin', mask: 0, ...REST2, uni: { tSN: { value: tN }, uTone: { value: new THREE.Color(...tone) }, uHr: { value: new THREE.Color(hair) }, uFrk: { value: frk }, uMk: { value: new THREE.Vector2(...mk) }, uRim: U.uRim }, fpars: FP + `uniform sampler2D tSN; uniform vec3 uTone,uRim,uHr; uniform float uFrk; uniform vec2 uMk;`,
+    color: `{ float ax=abs(vR.x),lu=dot(diffuseColor.rgb,vec3(.35,.5,.15)),hr=smoothstep(.13,.05,lu)*step(1.640,vR.y)*max(max(smoothstep(.066,.071,ax),smoothstep(1.733,1.741,vR.y)),smoothstep(.05,.03,vR.z)); // 그림의 까만 머리를 고른 색으로
+      if(uFrk>0.){ vec2 q=vR.xy*430.; float d=length(fract(q)-.5-.3*(vec2(hash(floor(q)),hash(floor(q)+7.))-.5)); float z=exp(-pow((ax-.026)/.020,2.)-pow((vR.y-1.664)/.010,2.))*step(.08,vR.z); diffuseColor.rgb*=1.-uFrk*vec3(.22,.34,.40)*z*smoothstep(.34,.16,d)*step(.45,hash(floor(q)+3.)); }
+      if(uMk.x>0.){ float a=(vR.y-1.668-(vR.x+.052)*.55)/.0016,b=(vR.x+.050)/.0125; b*=b; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.50,.43),.85*exp(-a*a-b*b)*step(.02,vR.z)); }
+      if(uMk.y>0.){ float lp=vR.x/.023,ly=(vR.y-1.620)/.0085,j=(1.-smoothstep(1.626,1.644,vR.y-.45*max(0.,ax-.03)))*smoothstep(1.560,1.580,vR.y)*(1.-exp(-lp*lp-ly*ly))*smoothstep(.015,.045,vR.z),n=hash(floor(vR.xy*2400.)+floor(vR.z*2400.)); diffuseColor.rgb*=mix(vec3(1.),vec3(.40,.43,.48),uMk.y*clamp(j,0.,1.)*(.55+.45*n)); }
+      diffuseColor.rgb*=uTone; diffuseColor.rgb=mix(diffuseColor.rgb,uHr*(.45+11.*lu),hr); diffuseColor.rgb*=mix(vec3(.34,.18,.13),vec3(1.),smoothstep(0.,1.,vAux.y)); diffuseColor.rgb*=mix(1.,smoothstep(.10,.50,vAux.y),step(ax,.030)*step(abs(vR.y-1.624),.022)); /* 입안은 어둡다 */ }`,
     rough: `roughnessFactor=texture2D(tSN,vMapUv).b*.92;`,
     normal: `{ vec2 k=texture2D(tSN,vMapUv).xy*2.-1.; vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vMapUv),s1=dFdy(vMapUv); vec3 r1=cross(q1,normal),r0=cross(normal,q0); vec3 T=r1*s0.x+r0*s1.x,B=r1*s0.y+r0*s1.y; float d=max(dot(T,T),dot(B,B)); if(d>0.) normal=normalize(normal+(T*k.x+B*k.y)*inversesqrt(d)*.5); }`,
     post: `{ vec3 up=normalize((viewMatrix*vec4(.2,.9,.3,0.)).xyz); float nl=dot(normal,up); outgoingLight+=diffuseColor.rgb*vec3(.20,.045,.022)*exp(-nl*nl*12.)*vAux.y; } outgoingLight+=diffuseColor.rgb*vec3(.10,.028,.014)*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);` + RIMC('.10'),
   });
 }
-function eyeM(c) {
+function eyeM(c, s = 1, iris = IRIS[0], kid = 0) {
   const m = new THREE.MeshStandardMaterial({ roughness: .1 }); return patch(m, {
-    key: 'eye', mask: 0, uni: { uC: { value: new V3(...c) } }, vpars: `varying vec3 vR;`, vmain: `vR=position;`, fpars: `varying vec3 vR; uniform vec3 uC;`,
-    color: `vec2 eO=vec2(abs(vR.x)-uC.x-.0002,vR.y-uC.y-.0002); float eR=length(eO),eI=smoothstep(.0067,.0060,eR)*step(uC.z,vR.z);
+    key: 'eye', mask: 0, uni: { uC: { value: new V3(...c) }, uS: { value: s }, uI: { value: new V3(...iris) }, uK: { value: kid } }, vpars: `varying vec3 vR;`, vmain: `vR=position;`, fpars: `varying vec3 vR; uniform vec3 uC,uI; uniform float uS,uK;`,
+    color: `vec2 eO=vec2(abs(vR.x)-uC.x-.0002,vR.y-uC.y-.0002)/uS; float eR=length(eO),eI=smoothstep(.0067,.0060,eR)*step(uC.z,vR.z);
       { float a=atan(eO.y,eO.x),fb=.5+.5*sin(a*37.+sin(a*11.)*2.+eR*900.); float x=abs(eO.x); vec3 w=mix(vec3(.46,.41,.38),vec3(.36,.17,.13),smoothstep(.0065,.0145,x)*.7); w*=1.-.45*smoothstep(.006,.015,x);
-        vec3 ic=mix(vec3(.030,.013,.006),vec3(.125,.058,.024),fb*.6+.4*smoothstep(.004,-.005,eO.y))*(1.-.8*smoothstep(.0048,.0064,eR)); ic*=smoothstep(.0021,.0027,eR); diffuseColor.rgb=mix(w,ic,eI)*mix(.24,1.,smoothstep(.0052,-.0005,eO.y)); }`,
+        vec3 ic=mix(vec3(.030,.013,.006),vec3(.125,.058,.024),fb*.6+.4*smoothstep(.004,-.005,eO.y))*(1.-.8*smoothstep(.0048,.0064,eR)); ic*=uI*smoothstep(.0021,.0027,eR); diffuseColor.rgb=mix(w,ic,eI)*mix(.24,1.,smoothstep(.0052,-.0005,eO.y)); diffuseColor.rgb=mix(diffuseColor.rgb*(1.+.35*uK),vec3(1.6),uK*max(smoothstep(.0017,.0011,length(vec2(vR.x,vR.y-uC.y)/uS-vec2(sign(vR.x)*uC.x/uS+.0020,.0022))),.6*smoothstep(.0009,.0005,length(vec2(vR.x,vR.y-uC.y)/uS-vec2(sign(vR.x)*uC.x/uS-.0022,-.0022))))); /* 아이 눈의 반짝임 */ }`,
     normal: `normal=normalize(normal+normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)*eO.y*eI*40.);`, rough: `roughnessFactor=mix(.22,.05,eI);`
   });
 }
-const browM = c => patch(new THREE.MeshStandardMaterial({ color: c || 0x0c0807, roughness: .6, side: THREE.DoubleSide }), { key: 'brow', mask: 0 });
+/** 앞머리 껍질을 모양대로 오린다. uS 모양(face.js 의 BANG 차례) */
+const bangM = (c, k) => patch(new THREE.MeshStandardMaterial({ roughness: .5, side: THREE.DoubleSide }), {
+  key: 'bang', mask: 0, ...REST2, uni: { uHr: { value: new THREE.Color(c) }, uS: { value: k } }, fpars: FP + `uniform vec3 uHr; uniform float uS;`,
+  color: `{ float x=vR.x,ax=abs(x),lean=uS<1.5?0.:uS<2.5?(x+.045)*-.5:uS<3.5?-x*.6:x*.25; float a=x+(vR.y-1.74)*lean*8.; float f=vn(vec2(a*900.,vR.y*30.))*.6+vn(vec2(a*2200.,vR.y*50.))*.4,cl=vn(vec2(a*(uS>3.5?150.:260.),3.)); float e;
+    if(uS<1.5) e=1.7225+.0035*cl; else if(uS<2.5) e=1.7215+.42*max(0.,x+.030)*step(-.030,x)+1.0*max(0.,-x-.030)*.3+.004*cl; else if(uS<3.5) e=1.757-.75*ax+.003*cl; else e=1.731+.017*cl;
+    // 끝은 가닥마다 길이를 달리해 뾰족하게 가늘어진다: 굵은 다발(4mm) 안에 가는 가닥(1mm)
+    float st=vn(vec2(a*1100.,5.)),tip=(st-.5)*.011+(vn(vec2(a*2600.,9.))-.5)*.004,wd=abs(fract(a*620.+.6*cl)-.5)*2.;
+    float lo=(uS>3.5?1.702:1.670)+.007*cl,in0=.0665+max(0.,1.735-vR.y)*.10+.0030*(vn(vec2(vR.y*190.,2.))-.5); /* 귀 앞으로 내려온 머리는 아래로 갈수록 가늘다 */ float k=(vR.y-(ax<in0?e+tip:lo+tip*.7)); if(k<0.||(wd>1.25*smoothstep(-.001,.0065,k)+.1&&k<.0065)) discard; e=ax<in0?e:lo; diffuseColor.rgb=uHr*(.55+1.0*f)*mix(.62,1.,smoothstep(0.,.02,vR.y-e)); }` });
+const browM = () => patch(new THREE.MeshStandardMaterial({ color: 0x140d0a, roughness: .6, side: THREE.DoubleSide }), { key: 'brow', mask: 0 });
+const teethM = () => patch(new THREE.MeshStandardMaterial({ color: 0xf2dcb8, roughness: .5, envMapIntensity: .45, side: THREE.DoubleSide }), { key: 'teeth', mask: 0, vpars: 'varying vec3 vR;', vmain: 'vR=position;', fpars: 'varying vec3 vR;', color: `diffuseColor.rgb*=mix(1.,.35,smoothstep(.010,.024,abs(vR.x)));` }); // 입안 쪽은 어둡다
 const frameM = () => patch(new THREE.MeshStandardMaterial({ color: 0x08090b, roughness: .35 }), { key: 'frame', mask: 0 });
 const lensM = c => patch(new THREE.MeshPhysicalMaterial({ color: c, roughness: .06, metalness: .9, envMapIntensity: 1.6 }), { key: 'lens', mask: 0, vpars: 'varying vec3 vR;', vmain: 'vR=position;', fpars: 'varying vec3 vR;', color: `diffuseColor.rgb*=mix(vec3(.35,.5,1.),vec3(1.4,.7,.35),smoothstep(-.06,.07,vR.x+(vR.y-1.69)*1.2));` });
 
 /** 얼굴 변형: 같은 메시에 차이값을 더한 복사본 */
 function faced(geo, name, k) {
-  const FACE = geo.$f ??= {}, key = name + k; if (FACE[key]) return FACE[key]; const g = geo[name]; if (k < 0) return FACE[key] = g; const o = new THREE.BufferGeometry(); for (const a in g.attributes) if (!/^m\d/.test(a)) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); o.userData = g.userData;
-  const p = g.attributes.position.array.slice(), d = g.attributes['m' + k].array; for (let i = 0; i < p.length; i++) p[i] += d[i] / 32767 * .03; o.setAttribute('position', new THREE.BufferAttribute(p, 3)); return FACE[key] = o;
+  const FACE = geo.$f ??= {}, key = name + k; if (FACE[key]) return FACE[key]; const g = geo[name]; if (k < 0) return FACE[key] = smile(g, g, name); const o = new THREE.BufferGeometry(); for (const a in g.attributes) if (!/^m\d/.test(a)) o.setAttribute(a, g.attributes[a]); o.setIndex(g.index); o.userData = g.userData;
+  const p = g.attributes.position.array.slice(), d = g.attributes['m' + k].array; for (let i = 0; i < p.length; i++) p[i] += d[i] / 32767 * .03; o.setAttribute('position', new THREE.BufferAttribute(p, 3)); return FACE[key] = smile(o, g, name);
 }
 
 // ---------------------------------------------------------------- 자세
@@ -148,29 +164,33 @@ function skate(u, pw, k, o) {
 const mix = (o, b, t) => { if (t > .001) for (let i = 0; i < NP; i++) o[i] += (b[i] - o[i]) * t; };
 
 const _q = new Q4(), _r = new Q4(), _p = v3(), _t = v3(), _u = v3(), _w = v3(), KN = v3(0, 0, 1), EL = v3(0, 0, -1), up = v3(0, 1, 0);
+const q0 = g => Math.min(1, Math.abs(g));
 export class Skater {
-  static load(asset) { Skater.A = asset; Skater.init(asset.meta); }
-  /** look: {face, tone, clean, lens, a,b,c,h,v, code,num}. 자세한 판(hi)과 가벼운 판(lo)을 함께 만들고 detail() 로 고른다 */
+  /** boy: 어린 남자가 쓰는 모형(여자 쪽이 살이 부드럽고 뼈가 작아 아이 얼굴에 맞는다) */
+  static load(asset, boy) { Skater.A = asset; Skater.boy = boy; Skater.init(asset.meta); }
+  /** look: {face, tone, hair, beard, lens, a,b,c,h,v, code,num}. 자세한 판(hi)과 가벼운 판(lo)을 함께 만들고 detail() 로 고른다 */
   constructor(look) {
-    const { geo, meta, tex } = Skater.A; this.look = look; this.rig = new Rig(meta, look.size || 1); this.g = new THREE.Group(); this.glow = { value: 0 }; const f = look.face ?? -1; const I = new M4(); this.meshes = []; this.hi = []; this.lo = [];
+    const boy = look.kid > .5 && Skater.boy, { geo, meta, tex } = this.A = boy || Skater.A; this.boy = Skater.boy ? { boy: 1 } : null; this.look = look; this.rig = new Rig(meta, look.size || 1); this.rig.build(look.build || 1); this.g = new THREE.Group(); this.glow = { value: 0 }; const f = look.face ?? -1; const I = new M4(); this.meshes = []; this.hi = []; this.lo = [];
     const mk = (g, m, to) => { const s = new THREE.SkinnedMesh(g, m); s.bind(this.rig.sk, I); s.frustumCulled = false; s.castShadow = s.receiveShadow = true; this.g.add(s); this.meshes.push(s); to?.push(s); return s; };
     const lod = g => { if (g.userData.lodG) return g.userData.lodG; const c = new THREE.BufferGeometry(); for (const a in g.attributes) if (!/^m\d/.test(a)) c.setAttribute(a, g.attributes[a]); c.setIndex(g.userData.lod); return g.userData.lodG = c; };
-    const two = (g, m) => { mk(g, m, this.hi); mk(lod(g), m, this.lo); }; two(geo.gear, gearM({ ...look, glow: this.glow })); two(faced(geo, 'skin', f), skinM(look.clean ? tex.skinB : tex.skinA, tex.skinN, look.tone || [1, 1, 1]));
-    mk(faced(geo, 'eyes', f), eyeM(meta.eyeC), this.hi).castShadow = false; mk(faced(geo, 'brow', f), browM(look.brow), this.hi).castShadow = false; if (look.lens) { mk(geo.lens, lensM(look.lens)); mk(geo.frame, frameM(), this.hi); } this.detail(true);
+    const two = (g, m) => [mk(g, m, this.hi), mk(lod(g), m, this.lo)], K = this.kid = look.kid || 0, F = look.mk, S = n => K || F ? sculpt(geo, n, F ? F.base : f, { ...(F || plain()), ...this.boy }, K, meta.eyeC) : faced(geo, n, f), E = K || F ? eyeOf(F || plain(), K, meta.eyeC) : { c: meta.eyeC, s: 1 }; this.lod = lod;
+    two(K ? sculpt(geo, 'gear', -1, this.boy, K) : geo.gear, gearM({ ...look, ...(F && { hair: HAIR[F.hair] }), glow: this.glow })); this.skin = two(S('skin'), skinM(skinOf(tex, K), tex.skinN, F ? TONE[F.tone] : look.tone || [1, 1, 1], F ? HAIR[F.hair] : look.hair || HAIR[0], F ? F.frk : 0, marks(F, K, look)));
+    this.eyes = mk(S('eyes'), eyeM(E.c, E.s, F ? IRIS[F.iris] : IRIS[0], K), this.hi); this.brow = mk(S('brow'), browM(), this.hi); if (F) { this.bang = mk(fringe(this.skin[0].geometry), bangM(HAIR[F.hair], F.bang), this.hi); this.bang.castShadow = false; this.banged = F.bang > 0; } this.teeth = mk(S('teeth'), teethM(), this.hi); this.joy = 0; this.eyes.castShadow = this.brow.castShadow = this.teeth.castShadow = false; if (look.lens) { mk(geo.lens, lensM(look.lens)); mk(geo.frame, frameM(), this.hi); } this.rig.head(1 + .27 * K); this.detail(true);
     this.fade = { value: 1 }; for (const m of new Set(this.meshes.map(x => x.material))) { const o = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { o?.call(m, s, r); s.uniforms.uFade = this.fade; s.fragmentShader = s.fragmentShader.replace(/void main\(\)\s*\{/, 'uniform float uFade;\nvoid main() { if(uFade<.99 && fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=uFade) discard;'); }; } // 카메라 코앞이면 성기게 지운다
-    this.pose = new Float32Array(NP); this.tmp = new Float32Array(NP); this.pose.set(STAND); this.u = Math.random(); this.vel = {}; this.style = { am: .92 + Math.random() * .16, f: .95 + Math.random() * .1, p: Math.random() * 9 }; this.twist = [0, 0]; this.bend = [0, 0]; this.w = { set: 0, stand: 1, lunge: 0, fall: 0, win: 0, tired: 0, push: 0, sit: 0 }; this.lean = 0; this.k = 0; this.pw = 0; this.pos = v3(); this.yaw = 0; this.headYaw = 0; this.guard = 0; this.plant = 0; this.guardS = 1; this.roll = 0; this.feet = [{ p: v3(), on: false, f: 0 }, { p: v3(), on: false, f: 0 }]; this.blink = 1; this.root = new Q4(); this.headP = v3(); this.headQ = new Q4(); this.stroke = 0;
+    this.pose = new Float32Array(NP); this.tmp = new Float32Array(NP); this.pose.set(STAND); this.u = Math.random(); this.vel = {}; this.style = { am: .92 + Math.random() * .16, f: .95 + Math.random() * .1, p: Math.random() * 9 }; this.twist = [0, 0]; this.bend = [0, 0]; this.two = 0; this.w = { set: 0, stand: 1, lunge: 0, fall: 0, win: 0, tired: 0, push: 0, sit: 0 }; this.lean = 0; this.k = 0; this.pw = 0; this.pos = v3(); this.yaw = 0; this.headYaw = 0; this.guard = 0; this.plant = 0; this.guardS = 1; this.roll = 0; this.feet = [{ p: v3(), on: false, f: 0 }, { p: v3(), on: false, f: 0 }]; this.blink = 1; this.root = new Q4(); this.headP = v3(); this.headQ = new Q4(); this.stroke = 0;
   }
   /** s: {x,z,yaw,lean(rad, + 왼쪽),k,pw,v, mode:{set,stand,lunge,...}(목표 가중치), look(고개 돌림), guard(-1~1)} */
   update(s, dt) {
     const w = this.w, m = s.mode || {}, V = this.vel, sp = (o, k, to, om) => { const x = o[k] - to, v = V[k] || 0, t = (v + om * x) * dt, e = Math.exp(-om * dt); V[k] = (v - om * t) * e; o[k] = to + (x + t) * e; }; // 임계 감쇠 스프링: 출발과 멈춤이 모두 부드럽다
     for (const k in w) sp(w, k, m[k] || 0, k === 'lunge' || k === 'fall' ? 20 : k === 'set' ? 10 : k === 'win' ? 7 : 11);
-    sp(this, 'lean', s.lean || 0, 16); sp(this, 'k', s.k || 0, 12); sp(this, 'pw', s.pw || 0, 7); sp(this, 'headYaw', s.look || 0, 11); sp(this, 'guard', s.guard || 0, 17);
-    const u0 = this.u, S = this.style, T = U.uTime.value + S.p, pw = clamp(this.pw), k = clamp(this.k), g = this.guard; this.u = (this.u + dt * S.f * clamp(.32 + (s.v || 0) * .012 + pw * (.62 + (s.start || 0) * 1.1), .2, 2.1)) % 1; this.stroke = Math.floor(u0 * 2) !== Math.floor(this.u * 2) ? 1 : 0;
+    sp(this, 'lean', s.lean || 0, 16); sp(this, 'k', s.k || 0, 12); sp(this, 'pw', s.pw || 0, 7); sp(this, 'headYaw', s.look || 0, 11); sp(this, 'joy', s.joy || 0, 7); this.skin[0].morphTargetInfluences[0] = this.brow.morphTargetInfluences[0] = clamp(this.joy) * (.94 + .06 * Math.sin(U.uTime.value * 5)); this.teeth.visible = this.eyes.visible && this.joy > .03; sp(this, 'guard', s.guard || 0, 17);
+    const u0 = this.u, S = this.style, T = U.uTime.value + S.p, pw = clamp(this.pw), k = clamp(this.k), g = this.guard; const du = S.f * clamp(.32 + (s.v || 0) * .012 + pw * (.62 + (s.start || 0) * 1.1), .2, 2.1); this.u = (this.u + dt * du) % 1; this.stroke = Math.floor(u0 * 2) !== Math.floor(this.u * 2) ? 1 : 0;
     const P = this.pose, act = Math.max(0, 1 - w.stand - w.set - w.win - w.fall - w.tired - w.push - w.lunge - w.sit); this.rest = skate(this.u, pw * S.am, k, P) * act; mix(P, STAND, w.stand); mix(P, SET, w.set); mix(P, TIRED, w.tired); mix(P, SITTER, w.sit); mix(P, PUSHER, w.push); mix(P, LUNGE, w.lunge); mix(P, WIN, w.win); mix(P, FALLP, w.fall);
     // 똑같이 되풀이되지 않게 숨과 잔흔들림을 얹는다
     const n1 = Math.sin(T * 1.7) + Math.sin(T * 2.9 + 1) * .5, n2 = Math.sin(T * 2.3 + 2) + Math.sin(T * 3.7) * .5; P[1] += n1 * .003; P[6] += n1 * .008 + w.tired * Math.sin(T * 5.5) * .014; P[29] += n2 * .006; P[7] += n2 * .02 * act; P[22] += n2 * .010; P[24] += n1 * .012; P[25] -= n1 * .010; P[27] += n2 * .012;
     if (w.win > .01) { const b = 4 * w.win * (1 - w.win); for (const i of [22, 25]) { P[i + 1] -= b * .6 * (1 - w.win); P[i + 2] += b * .3; } /* 손은 아래와 앞을 돌아 올라간다 */ P[23] += Math.sin(T * 7) * .035 * w.win; P[26] += Math.sin(T * 7 + .7) * .035 * w.win; } if (w.fall > .01) { const e = w.fall * Math.min(1, (s.v || 0) / 6); P[10] += Math.sin(T * 9) * .07 * e; P[12] += Math.sin(T * 7) * .10 * e; P[18] += Math.sin(T * 8 + 1) * .12 * e; P[17] += (Math.sin(T * 10) * .5 + .5) * .08 * e; P[23] += Math.sin(T * 9 + 2) * .10 * e; P[27] += Math.sin(T * 8) * .10 * e; }
     if (Math.abs(g) > .005) { const q = Math.min(1, Math.abs(g)), A = g > 0, i = A ? 22 : 25; P[0] += g * .10; P[4] -= g * .16; P[7] += g * .25; P[1] -= .02 * q; P[i] = lerp(P[i], A ? .42 : -.42, q); P[i + 1] = lerp(P[i + 1], -.12, q); P[i + 2] = lerp(P[i + 2], -.02, q); if (A) P[28] *= 1 - q; }
+    sp(this, 'two', (s.two || 0) * k * act * (1 - q0(g)), 7); if (this.two > .002) { const t = this.two; P[1] -= .055 * t; P[3] += .13 * t; P[5] += .10 * t; P[7] += .34 * t; P[8] += .1 * t; }
     sp(this, 'plant', P[28] * sstep(.42, .7, this.lean) * (1 - w.fall), 11); this.pos.set(s.x, s.y || 0, s.z); this.yaw = s.yaw; this.solve(P, clamp(w.fall), s, dt);
   }
   solve(P, fall, s, dt) {
@@ -194,8 +214,8 @@ export class Skater {
     for (let k = 0; k < 2; k++) {
       const S = k ? '.R' : '.L', sd = k ? -1 : 1, cl = I['clav' + S], ua = I['uarm' + S], fa = I['farm' + S], tw = I['ftw' + S], ha = I['hand' + S], o = 22 + k * 3; R.follow(cl); R.q[cl].copy(chest); R.follow(ua);
       _t.set(P[o], P[o + 1], P[o + 2]).multiplyScalar(sg).applyQuaternion(root).add(R.pos[ua]); let gp = 0;
-      if (!k) { gp = clamp(this.plant); if (gp > .002) { // 왼손 끝으로 얼음을 짚는다
-        _u.set(0, 0, 1).applyQuaternion(root); _u.y = 0; _w.set(1, 0, 0).applyAxisAngle(up, this.yaw); const g = _w2.copy(R.pos[ua]).addScaledVector(_u, .10 + Math.sin(this.u * 6.283) * .03); g.y = .165 * sg; const dy = R.pos[ua].y - g.y; g.addScaledVector(_w, Math.sqrt(Math.max(.012, .185 - dy * dy))); const la = _t.distanceTo(R.pos[ua]), lb = g.distanceTo(R.pos[ua]); _t.lerp(g, gp).sub(R.pos[ua]).setLength(lerp(la, lb, gp)).add(R.pos[ua]); } }
+      { gp = clamp(k ? Math.min(this.plant, this.two) : this.plant); if (gp > .002) { // 왼손 끝으로 얼음을 짚는다. 장기가 있으면 오른손도 앞을 짚는다
+        _u.set(0, 0, 1).applyQuaternion(root); _u.y = 0; _w.set(1, 0, 0).applyAxisAngle(up, this.yaw); const g = _w2.copy(R.pos[ua]).addScaledVector(_u, (k ? .24 : .10) + Math.sin(this.u * 6.283 + k * 2) * .03); g.y = .165 * sg; const dy = R.pos[ua].y - g.y; g.addScaledVector(_w, Math.sqrt(Math.max(.012, .185 - dy * dy))); const la = _t.distanceTo(R.pos[ua]), lb = g.distanceTo(R.pos[ua]); _t.lerp(g, gp).sub(R.pos[ua]).setLength(lerp(la, lb, gp)).add(R.pos[ua]); } }
       _u.subVectors(_t, R.pos[ua]).normalize(); _w.copy(_u).applyQuaternion(_q.copy(chest).invert()); euler(-sd * .26 * clamp(_w.z, -.6, 1), 0, sd * .42 * sstep(-.3, 1, _w.y), _q); R.q[cl].multiply(_q); R.follow(ua);
       const rest = this.rest * (1 - gp); _u.subVectors(_t, R.pos[ua]).normalize().applyQuaternion(inv); const od = AD[k]; carry(od, _w.set(sd * lerp(.55, 1.5, rest), 0, -.84), _u, _p); if (W.win > .01) _p.lerp(_w.set(sd, .1, .25), clamp(W.win)); _p.applyQuaternion(root); R.ik(ua, fa, ha, _t, _p, EL);
       // 손목: 팔뚝 축으로 돌림(안팎 80도까지)과 굽힘. 도는 데 시간이 걸리니 뒤집히지 않는다
@@ -216,7 +236,12 @@ export class Skater {
       const c = [.30, .16, .06][j] - d.dot(bk); if (c > 0) { d.addScaledVector(bk, c); const x = w.dot(bk); if (x < 0) w.addScaledVector(bk, -x); } d.normalize(); R.q[b].setFromUnitVectors(_p, d).multiply(hq);
     }
   }
-  detail(on) { for (const m of this.hi) m.visible = on; for (const m of this.lo) m.visible = !on; }
+  /** 얼굴만 바꾼다 (얼굴 만들기 화면) */
+  reface(F) {
+    const { geo, meta, tex } = this.A, K = this.kid, G = n => sculpt(geo, n, F.base, { ...F, ...this.boy }, K, meta.eyeC), E = eyeOf(F, K, meta.eyeC), s = G('skin'), u = m => m.userData.u; this.skin[0].geometry = s; this.skin[1].geometry = this.lod(s); this.eyes.geometry = G('eyes'); this.brow.geometry = G('brow'); this.teeth.geometry = G('teeth');
+    const m = this.skin[0].material; m.map = skinOf(tex, K); u(m).uHr.value.set(HAIR[F.hair]); u(m).uMk.value.set(...marks(F, K)); u(m).uTone.value.setRGB(...TONE[F.tone]); u(this.eyes.material).uC.value.set(...E.c); u(this.eyes.material).uS.value = E.s; u(this.eyes.material).uI.value.set(...IRIS[F.iris]); u(m).uFrk.value = F.frk; this.bang.geometry = fringe(s); this.banged = F.bang > 0; u(this.bang.material).uHr.value.set(HAIR[F.hair]); u(this.bang.material).uS.value = F.bang; this.detail(this.eyes.visible); u(this.meshes[0].material).uHr.value.set(HAIR[F.hair]);
+  }
+  detail(on) { for (const m of this.hi) m.visible = on && (m !== this.bang || this.banged) && (m !== this.teeth || this.joy > .03); for (const m of this.lo) m.visible = !on; }
   shadow(on) { if (this.sh !== on) { this.sh = on; for (const m of [...this.lo, this.hi[0], this.hi[1]]) m.castShadow = on; } }
   addTo(sc) { sc.add(this.g); return this; }
   dispose() { this.g.removeFromParent(); this.rig.sk.dispose(); for (const m of this.meshes) { m.material.dispose(); } }

@@ -8,13 +8,22 @@ export class Rig {
     this.s = scale; this.names = meta.bones; this.i = {}; meta.bones.forEach((b, i) => this.i[b] = i); this.n = meta.bones.length; this.par = meta.bones.map(b => meta.parent[b] ? this.i[meta.parent[b]] : -1);
     this.rest = meta.bones.map(b => meta.joints[b] ? v3(...meta.joints[b]) : v3()); this.pos = meta.bones.map(() => v3()); this.q = meta.bones.map(() => new Q4()); this.sk = new DirectSkeleton(this.n); this.meta = meta;
   }
+  /** 머리(와 묶은 머리)만 h 배. 어린 몸은 머리가 크다 */
+  head(h) { this.bs = this.names.map(n => /head|pony/.test(n) ? h : 1); }
+  /** 체격 w (어른 1). 팔다리는 뼈 둘레로 가늘게, 몸통과 어깨는 그 절반만큼 좁게. 길이는 그대로라 IK 는 안 바뀐다 */
+  build(w) {
+    if (w === 1) return; const kid = { uarm: 'farm', farm: 'hand', thigh: 'shin', shin: 'foot' }, half = 1 - (1 - w) * .5;
+    this.tw = this.names.map((n, i) => { const m = /^(uarm|farm|thigh|shin)(.*)$/.exec(n), c = m && this.i[kid[m[1]] + m[2]]; return c !== undefined && c !== null ? { w, d: this.rest[c].clone().sub(this.rest[i]).normalize() } : /spine|chest|hips|pelvis/.test(n) ? { w: half, d: v3(0, 1, 0) } : null; });
+    this.nar = this.names.map(n => /uarm|clav|thigh/.test(n) ? half : 1);
+  }
   /** joint position from its parent's transform */
-  follow(b, out = this.pos[b]) { const p = this.par[b]; return out.subVectors(this.rest[b], this.rest[p]).multiplyScalar(this.s).applyQuaternion(this.q[p]).add(this.pos[p]); }
+  follow(b, out = this.pos[b]) { const p = this.par[b]; out.subVectors(this.rest[b], this.rest[p]); if (this.nar) out.x *= this.nar[b]; return out.multiplyScalar(this.s).applyQuaternion(this.q[p]).add(this.pos[p]); }
   at(b, restPoint, out) { return out.subVectors(restPoint, this.rest[b]).multiplyScalar(this.s).applyQuaternion(this.q[b]).add(this.pos[b]); }
   flush() {
-    const m = this.sk.boneMatrices, s = this.s; for (let i = 0; i < this.n; i++) {
-      const q = this.q[i], p = this.pos[i], r = this.rest[i], o = i * 16; const x2 = q.x + q.x, y2 = q.y + q.y, z2 = q.z + q.z, xx = q.x * x2, xy = q.x * y2, xz = q.x * z2, yy = q.y * y2, yz = q.y * z2, zz = q.z * z2, wx = q.w * x2, wy = q.w * y2, wz = q.w * z2;
-      const a = (1 - yy - zz) * s, b = (xy + wz) * s, c = (xz - wy) * s, d = (xy - wz) * s, e = (1 - xx - zz) * s, f = (yz + wx) * s, g = (xz + wy) * s, h = (yz - wx) * s, k = (1 - xx - yy) * s;
+    const m = this.sk.boneMatrices; for (let i = 0; i < this.n; i++) {
+      const s = this.s * (this.bs?.[i] || 1), q = this.q[i], p = this.pos[i], r = this.rest[i], o = i * 16; const x2 = q.x + q.x, y2 = q.y + q.y, z2 = q.z + q.z, xx = q.x * x2, xy = q.x * y2, xz = q.x * z2, yy = q.y * y2, yz = q.y * z2, zz = q.z * z2, wx = q.w * x2, wy = q.w * y2, wz = q.w * z2;
+      let a = (1 - yy - zz) * s, b = (xy + wz) * s, c = (xz - wy) * s, d = (xy - wz) * s, e = (1 - xx - zz) * s, f = (yz + wx) * s, g = (xz + wy) * s, h = (yz - wx) * s, k = (1 - xx - yy) * s;
+      const T = this.tw?.[i]; if (T) { const w = T.w, u = 1 - w, D = T.d, X = (a * D.x + d * D.y + g * D.z) * u, Y = (b * D.x + e * D.y + h * D.z) * u, Z = (c * D.x + f * D.y + k * D.z) * u; a = a * w + X * D.x; b = b * w + Y * D.x; c = c * w + Z * D.x; d = d * w + X * D.y; e = e * w + Y * D.y; f = f * w + Z * D.y; g = g * w + X * D.z; h = h * w + Y * D.z; k = k * w + Z * D.z; }
       m[o] = a; m[o + 1] = b; m[o + 2] = c; m[o + 3] = 0; m[o + 4] = d; m[o + 5] = e; m[o + 6] = f; m[o + 7] = 0; m[o + 8] = g; m[o + 9] = h; m[o + 10] = k; m[o + 11] = 0;
       m[o + 12] = p.x - (a * r.x + d * r.y + g * r.z); m[o + 13] = p.y - (b * r.x + e * r.y + h * r.z); m[o + 14] = p.z - (c * r.x + f * r.y + k * r.z); m[o + 15] = 1;
     } this.sk.flush();
