@@ -2,16 +2,19 @@
 import { clamp, lerp, rand } from './core.js';
 // 관중은 실제 녹음이다(freesound CC0, 자르기는 tools/crowd.py). [시작, 길이] 초: 이어 도는 웅성거림, 하키 경기장 함성 둘, 체육관 함성
 const CUT = { talk: [.5, 16], big: [[17.4, 4.6], [22.4, 4.6]], gym: [[27.4, 4.6]] }, pick = a => a[Math.random() * a.length | 0];
+// 배경음악은 뮤레카 「Short Track Redline」(자르기는 tools/music.py). 터지는 자리에서 시작해 [돌아올 자리, 길이] 초로 이어 돈다
+const SONG = [.5, 89.59347];
 export class Snd {
-  constructor() { this.hall = 1; this.sw = 0; this.on = false; this.vol = 1; this.mood = 0; this.step = 0; this.next = 0; }
+  constructor() { this.hall = 1; this.sw = 0; this.on = false; this.vol = 1; this.mood = 0; }
   /** 브라우저는 첫 손동작 뒤에야 소리를 허락한다 */
   unlock() {
     if (this.x) { this.x.resume?.(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; const x = this.x = new X();
-    this.out = x.createGain(); this.out.gain.value = this.vol; const cp = x.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; this.out.connect(cp).connect(x.destination); this.mus = x.createGain(); this.mus.gain.value = .5; this.mus.connect(this.out);
+    this.out = x.createGain(); this.out.gain.value = this.vol; const cp = x.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; this.out.connect(cp).connect(x.destination); this.mus = x.createGain(); this.mus.gain.value = 0; this.lp = x.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 500; this.lp.connect(this.mus).connect(this.out);
     const n = x.sampleRate * 2, b = this.nz = x.createBuffer(1, n, x.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const ir = x.createBuffer(2, x.sampleRate * 1.9, x.sampleRate); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c); for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 3.2); } this.rev = x.createConvolver(); this.rev.buffer = ir; const rg = x.createGain(); rg.gain.value = .32; this.rev.connect(rg).connect(this.out);
     this.crowd = x.createGain(); this.crowd.gain.value = 0; this.crowd.connect(this.out); this.wind = this.loop('lowpass', 180, .5); this.carve = this.loop('bandpass', 4200, 1.1); this.on = true;
-    fetch(new URL('../assets/crowd.mp3', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => x.decodeAudioData(d)).then(b => this.people(b)).catch(() => { }); // 못 받으면 관중 없이 간다
+    const get = (f, use) => fetch(new URL('../assets/' + f, import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(d => x.decodeAudioData(d)).then(use).catch(() => { }); // 못 받으면 그 소리 없이 간다
+    get('crowd.mp3', b => this.people(b)); get('music.mp3', b => { this.tune = b; this.song(); });
   }
   /** 웅성거림: 같은 녹음을 자리와 빠르기를 달리해 두 겹. 둘째 겹은 큰 경기장에서만 커진다 */
   people(b) {
@@ -21,9 +24,9 @@ export class Snd {
   loop(type, f, q) { const x = this.x, s = x.createBufferSource(); s.buffer = this.nz; s.loop = true; s.playbackRate.value = rand(.9, 1.1); const fl = x.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = x.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(this.out); s.start(0, Math.random()); return { fl, g }; }
   pan(p) { const x = this.x, o = x.createStereoPanner ? x.createStereoPanner() : x.createGain(); if (o.pan) o.pan.value = clamp(p, -1, 1); return o; }
   /** 잡음 한 방: 주파수 f0→f1, 길이 len, 크기 g */
-  hiss(f0, f1, len, g, { p = 0, q = 1, t = 0, type = 'bandpass', at = .003, wet = 0, to } = {}) { if (!this.on) return; const x = this.x, T = x.currentTime + t, s = x.createBufferSource(); s.buffer = this.nz; const fl = x.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, T); fl.frequency.exponentialRampToValueAtTime(f1, T + len); const a = x.createGain(); a.gain.setValueAtTime(0, T); a.gain.linearRampToValueAtTime(g, T + at); a.gain.exponentialRampToValueAtTime(.0004, T + len); const pn = this.pan(p); s.connect(fl).connect(a).connect(pn).connect(to || this.out); if (wet) { const w = x.createGain(); w.gain.value = wet; pn.connect(w).connect(this.rev); } s.start(T, Math.random() * 1.5, len + .05); }
+  hiss(f0, f1, len, g, { p = 0, q = 1, t = 0, type = 'bandpass', at = .003, wet = 0 } = {}) { if (!this.on) return; const x = this.x, T = x.currentTime + t, s = x.createBufferSource(); s.buffer = this.nz; const fl = x.createBiquadFilter(); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, T); fl.frequency.exponentialRampToValueAtTime(f1, T + len); const a = x.createGain(); a.gain.setValueAtTime(0, T); a.gain.linearRampToValueAtTime(g, T + at); a.gain.exponentialRampToValueAtTime(.0004, T + len); const pn = this.pan(p); s.connect(fl).connect(a).connect(pn).connect(this.out); if (wet) { const w = x.createGain(); w.gain.value = wet; pn.connect(w).connect(this.rev); } s.start(T, Math.random() * 1.5, len + .05); }
   /** 음 하나 */
-  tone(f0, f1, len, g, { p = 0, t = 0, type = 'sine', at = .004, wet = 0, to } = {}) { if (!this.on) return; const x = this.x, T = x.currentTime + t, o = x.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), T + len); const a = x.createGain(); a.gain.setValueAtTime(0, T); a.gain.linearRampToValueAtTime(g, T + at); a.gain.exponentialRampToValueAtTime(.0004, T + len); const pn = this.pan(p); o.connect(a).connect(pn).connect(to || this.out); if (wet) { const w = x.createGain(); w.gain.value = wet; pn.connect(w).connect(this.rev); } o.start(T); o.stop(T + len + .05); }
+  tone(f0, f1, len, g, { p = 0, t = 0, type = 'sine', at = .004, wet = 0 } = {}) { if (!this.on) return; const x = this.x, T = x.currentTime + t, o = x.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, T); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), T + len); const a = x.createGain(); a.gain.setValueAtTime(0, T); a.gain.linearRampToValueAtTime(g, T + at); a.gain.exponentialRampToValueAtTime(.0004, T + len); const pn = this.pan(p); o.connect(a).connect(pn).connect(this.out); if (wet) { const w = x.createGain(); w.gain.value = wet; pn.connect(w).connect(this.rev); } o.start(T); o.stop(T + len + .05); }
   // ---- 경기 소리
   blade(g = 1, p = 0, hard = 0) { this.hiss(rand(2300, 2900), rand(5200, 6800), rand(.13, .19), .20 * g, { p, q: 1.6 }); this.hiss(700, 380, .07, .16 * g * (1 + hard), { p, q: 1 }); }
   gun() { this.hiss(2600, 160, .42, 1.3, { type: 'lowpass', q: .4, at: .001, wet: 1 }); this.tone(190, 42, .22, .9, { at: .001 }); }
@@ -50,22 +53,14 @@ export class Snd {
   }
   heart() { this.tone(62, 40, .13, .55); this.tone(56, 36, .15, .42, { t: .19 }); }
   breath(o) { this.hiss(o ? 900 : 1500, o ? 520 : 2300, o ? .34 : .26, o ? .085 : .05, { q: 1.4, at: .09 }); }
-  /** 이어지는 소리: 관중, 바람, 날 긁는 소리. mood 0~3 북 장단 세기 */
+  /** 이어지는 소리: 관중, 바람, 날 긁는 소리. mood 는 배경음악의 세기(song) */
   update(dt, { exc = .2, v = 0, lean = 0, st = 100, race = false, mute = false }) {
     if (!this.on) return; const T = this.x.currentTime, S = (p, val) => p.setTargetAtTime(val, T, .08); this.sw = Math.max(0, this.sw - dt * .45); const c = clamp(exc * .7 + this.sw * .7), m = mute ? 0 : 1;
     S(this.crowd.gain, m * (.10 + c * .42)); if (this.far) S(this.far.gain, .25 + .75 * this.hall); const k = clamp((v - 4) / 10); S(this.wind.g.gain, m * k * k * .20 * (1 + .35 * Math.sin(T * 1.7) * Math.sin(T * .63 + 1))); S(this.wind.fl.frequency, 140 + k * 200); /* 낮은 울림만. 높은 잡음이 섞이면 치익 소리로 들린다 */ S(this.carve.g.gain, m * lean * k * .10);
     if (race && !mute) { this.hb = (this.hb || 0) - dt; if (st < 26 && this.hb <= 0) { this.heart(); this.hb = lerp(.42, .75, st / 26); } this.br = (this.br || 0) - dt; if (this.br <= 0) { this.bo = !this.bo; this.breath(this.bo); this.br = lerp(.38, .75, st / 100); } }
-    S(this.mus.gain, mute ? .12 : .5); this.drums();
+    const o = this.mood; if (o === 2 && this.md < 2) this.song(); this.md = o; S(this.mus.gain, mute ? .08 : [.2, .22, .4, .46][o]); S(this.lp.frequency, mute ? 400 : [560, 900, 19000, 19000][o]); this.sg?.playbackRate.setTargetAtTime(o === 3 ? 1.04 : 1, T, .4);
   }
-  drums() { // 16박 장단. mood 0 은 쉼, 1 긴장, 2 경기, 3 마지막 바퀴
-    const x = this.x, m = this.mood, bpm = [100, 96, 132, 146][m], s = 60 / bpm / 4; if (this.next < x.currentTime) this.next = x.currentTime + .05; if (!m) return;
-    while (this.next < x.currentTime + .14) {
-      const i = this.step++ % 32, t = this.next - x.currentTime, to = this.mus, b = i % 16, kick = m === 1 ? b === 0 || b === 3 : [0, 6, 10].includes(b) || (m === 3 && b === 14), tom = m > 1 && ([3, 11, 13].includes(b) || (i > 27)), hat = m > 1 && (m === 3 || b % 2 === 0);
-      if (kick) { this.tone(m === 1 ? 72 : 118, 40, .24, m === 1 ? .55 : .8, { t, to, at: .002 }); } if (tom) this.tone(rand(150, 170) * (i > 27 ? 1 + (i - 27) * .12 : 1), 84, .16, .34, { t, to, at: .002 }); if (hat) this.hiss(8200, 9500, b % 4 === 2 ? .10 : .035, b % 4 === 2 ? .13 : .08, { t, to, type: 'highpass' }); if (m > 1 && (b === 4 || b === 12)) this.hiss(1900, 900, .15, .34, { t, to, q: .6 });
-      
-      if (b % (m === 1 ? 8 : 2) === 0) { const f = [41.2, 41.2, 49, 36.7][(this.step >> 5) % 4] * (b === 14 ? 1.5 : 1); this.tone(f * 2, f * 2, s * 1.7, m === 1 ? .2 : .26, { t, to, type: 'triangle' }); if (m > 1) this.tone(f * 4, f * 4, s * 1.2, .05, { t, to, type: 'sawtooth' }); }
-      if (m === 3 && i % 8 === 0) this.tone([659, 784, 740, 988][(i / 8) | 0], [659, 784, 740, 988][(i / 8) | 0], .5, .06, { t, to, type: 'sawtooth', wet: .5 }); this.next += s;
-    }
-  }
+  /** 배경음악을 터지는 자리부터. 메뉴와 대기(mood 0·1)에서는 벽 너머처럼 먹먹하고, 총소리(2)에 열리고, 마지막 바퀴(3)에 조금 빨라진다 */
+  song() { if (!this.tune) return; const x = this.x, s = x.createBufferSource(); s.buffer = this.tune; s.loop = true; s.loopStart = SONG[0]; s.loopEnd = SONG[0] + SONG[1]; s.connect(this.lp); s.start(0, .1); this.sg?.stop(); this.sg = s; }
   setVol(v) { this.vol = v; if (this.out) this.out.gain.setTargetAtTime(v, this.x.currentTime, .05); }
 }

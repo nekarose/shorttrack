@@ -27,7 +27,7 @@ function iceTex(s) { // 60 x 30 m 바닥 그림
   x.save(); x.translate(X(0), Z(0)); x.fillStyle = 'rgba(12,58,128,.86)'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.transform(1, 0, -.18, 1, 0, 0); x.font = F(4.1 * k); x.fillText($t('쇼트트랙'), 0, -.3 * k, 20 * k); x.font = F(1.05 * k); x.fillStyle = 'rgba(214,36,30,.9)'; x.fillText('SHORT TRACK  111.12 M', 0, 2.7 * k); x.restore();
   for (const sx of [-1, 1]) { x.save(); x.translate(X(sx * 17.6), Z(0)); x.rotate(sx * Math.PI / 2 * -1); x.fillStyle = 'rgba(12,58,128,.55)'; x.textAlign = 'center'; x.font = F(1.7 * k); x.fillText('now,labs', 0, 0); x.restore(); }
   const line = (z, x0, col, w) => { x.fillStyle = col; const a = z > 0 ? 8 : -15; x.fillRect(X(x0 - w / 2), Z(a), w * k, 7 * k); }; const fx = FIN - TR.L / 2; line(1, fx, '#d6201a', .14); line(-1, -fx, '#1b2b44', .10);
-  x.fillStyle = 'rgba(214,32,26,.92)'; x.save(); x.translate(X(fx + 1.15), Z(11.5)); x.rotate(-Math.PI / 2); x.textAlign = 'center'; x.font = F(1.1 * k); x.fillText('FINISH', 0, 0); x.restore();
+  x.fillStyle = 'rgba(214,32,26,.92)'; x.save(); x.translate(X(fx + .35), Z(11.5)); x.rotate(Math.PI / 2); x.textAlign = 'center'; x.font = F(1.1 * k); x.fillText('FINISH', 0, 0); x.restore();
   x.fillStyle = 'rgba(20,50,90,.55)'; for (const sd of [1, -1]) for (let t = 0; t < 5; t++) for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI, cx = sd * (TR.L / 2 + t); x.beginPath(); x.arc(X(cx + sd * 8 * Math.sin(a)), Z(8 * Math.cos(a)), .035 * k, 0, 7); x.fill(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
 }
