@@ -8,6 +8,7 @@
     '선수': 'Skaters', '종목': 'Event', '난이도': 'Level', '여자부': 'Women', '남자부': 'Men',
     '4바퀴 반 · 4명': '4.5 laps · 4 skaters', '9바퀴 · 4명': '9 laps · 4 skaters', '13바퀴 반 · 6명': '13.5 laps · 6 skaters', '계주 2000 m': 'Relay 2000 m', '18바퀴 · 4개국 4인조': '18 laps · 4 teams of 4',
     '대회': 'Cup', '신예': 'Rookie', '국가대표': 'National', '세계 정상': 'World class',
+    '내 선수 카드': 'My skater card', '앱 소식 받기': 'Get app news', '그림을 길게 눌러 저장해도 된다.': 'You can also press and hold the picture to save it.', '공유하기': 'Share', '그림 저장': 'Save picture', '주소 복사': 'Copy link', '복사했다': 'Copied', '닫기': 'Close', '나도 선수 만들기': 'Make your own skater',
     '출전하기': 'Race', '이어 하기': 'Continue', '조작과 요령': 'How to race', '방문 집계 안내': 'Visit statistics',
     '인코스 · 아웃코스로 줄을 바꾼다': 'Change lanes, inside or outside', '코너': 'Corner', '꾹': 'Hold', '떼기': 'Let go', '긴 막대가 오면 꾹 눌러 버티고, 끝나면 떼서 치고 나간다. 안 누르면 바깥으로 밀린다. 직선은 알아서 달린다': 'Hold through the long bar to keep your edge, then let go at its end to shoot out. Miss it and you slide wide. Straights take care of themselves', '연습. 직선은 알아서 달린다. 코너에서만 꾹 누르고 끝에서 뗀다': 'Practice. Straights are automatic. Hold only in corners and let go at the end', '총소리가 나면 알아서 출발한다': 'You start by yourself on the gun', '더 빨리 달린다': 'Skate faster', '빠르게 더 오래 달린다': 'Stay fast for longer', '밀린다! 꾹': 'Sliding! Hold', '코너. 긴 막대가 오면 꾹, 끝나면 뗀다': 'Corner. Hold through the long bar, let go at its end', 
     '기세 한 칸으로 순간 가속. 결승선 앞에서는 날 내밀기, 계주에서는 밀어 주기': 'Spend one Momentum bar on a burst of speed. At the line it throws your blade, in the relay it pushes your teammate',

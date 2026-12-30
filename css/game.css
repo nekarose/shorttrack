@@ -137,6 +137,9 @@ b.c{color:var(--cy)}b.r{color:#ff7a70}
 .vol{display:flex;gap:14px;align-items:center;margin-top:10px}.vol input{width:200px;accent-color:var(--cy)}
 #end{background:linear-gradient(90deg,#07101cf2 0,#07101cc7 42%,#07101c00 72%)}
 #end .ev{font-size:18px;color:#cfe0ec}#end h2{font-size:clamp(54px,8vw,112px);transform:skewX(var(--sk));transform-origin:0 100%}#end h2.w{color:var(--am)}
+#end a,#share a{color:inherit}a.ghost{text-decoration:none}#end .go{gap:12px 16px}
+#share{flex-direction:row;align-items:center;justify-content:safe center;gap:clamp(20px,4vw,56px);background:#07101cf7}#share>div{display:grid;gap:14px;max-width:430px}#shot{height:min(76vh,640px);max-width:100%;aspect-ratio:4/5;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}#send{font:400 28px/1 var(--h);padding:17px 38px;background:var(--red);color:#fff;transform:skewX(var(--sk))}#send:hover{background:#ff5a4f}
+@media (max-aspect-ratio:1){#share{flex-direction:column}#shot{height:auto;width:min(70vw,40vh)}#share .ghost{font-size:18px;padding:13px 18px}#share>div{gap:10px}}
 #end .why{color:#ff9a91}#end .why:empty{display:none}#end .why.ok{color:var(--gn)}
 #end ol{list-style:none;padding:0;width:min(520px,86vw);display:grid;gap:4px;margin:8px 0}
 #end li{display:grid;grid-template-columns:34px 7px 58px 1fr auto;gap:12px;align-items:center;padding:7px 14px;background:#0c1a2ccc;transform:skewX(var(--sk))}#end li>*{transform:skewX(9deg)}#end li b{font:400 20px/1 var(--h)}#end li i{height:20px;background:var(--c);transform:none}#end li em{font-style:normal;font-variant-numeric:tabular-nums}#end li.me{background:var(--red)}
@@ -154,3 +157,7 @@ body:not(.load) #boot{opacity:0;visibility:hidden}
 @media (prefers-reduced-motion:reduce){#cue{bottom:calc(142px + var(--sb))}#cue.in{left:25%;bottom:40%}#cue.out{left:75%;bottom:40%}
 #cue.th{animation:none}#toast div{animation-name:fade}@keyframes fade{0%,100%{opacity:0}15%,80%{opacity:1}}}
 @media (max-height:640px),(max-width:760px){#tabs{gap:5px}#tabs button{padding-left:10px;padding-right:10px}:lang(en) #tabs b{font-size:14px}}
+@media (max-height:460px){#end{padding-top:8px;padding-bottom:0}#end li{padding:0 12px}#end .go{position:sticky;bottom:0;margin:0;padding:4px 0 10px;flex-wrap:nowrap;white-space:nowrap}#end .ghost,#share .ghost{font-size:17px;padding:11px 16px}#again,#send{font-size:20px;padding:11px 22px}#share>div{gap:8px}#share h2{font-size:30px}}
+@media (max-height:370px){#end dl{display:none}}
+/* 다른 게임 안내(madgames/more.js): 자유 경기와 영어 화면은 내용이 길어 짧은 화면에 자리가 없다 */
+@media (max-aspect-ratio:3/4) and (max-height:700px),(max-height:340px){#title:not(.car) #more-games,:lang(en) #more-games{display:none}}

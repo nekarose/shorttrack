@@ -120,7 +120,13 @@
   <p class="ev"></p><h2></h2><p class="why"></p><p class="pt"></p>
   <ol></ol>
   <dl></dl>
-  <div class="go"><button id="again">다시 달리기</button><button id="home" class="ghost">종목 고르기</button></div>
+  <div class="go"><button id="again">다시 달리기</button><button id="home" class="ghost">종목 고르기</button><button id="brag" class="ghost">내 선수 카드</button><a id="news" class="txt" href="https://www.instagram.com/nowlabs77/" target="_blank" rel="noopener">앱 소식 받기</a></div>
+</section>
+
+<section id="share" class="scr veil" hidden>
+  <img id="shot" alt="내 선수 카드">
+  <div><h2>내 선수 카드</h2><p>그림을 길게 눌러 저장해도 된다.</p>
+  <div class="go"><button id="send">공유하기</button><a id="save" class="ghost" download="shorttrack.jpg">그림 저장</a><button id="copy" class="ghost">주소 복사</button><button id="shut" class="txt">닫기</button></div></div>
 </section>
 
 <div id="boot"><h1>쇼트트랙</h1><div><i></i></div><p>얼음을 얼리는 중</p></div>
@@ -129,10 +135,11 @@
 <script>
 // game.js 가 시작도 못 하고 멈추면 까닭을 알린다
 { const say = t => { document.querySelector('#boot p').textContent = $t(t); };
-  addEventListener('error', e => { if (document.body.classList.contains('load') && (e.message || (e.target.tagName === 'SCRIPT' && !e.target.dataset.goatcounter))) say(document.createElement('canvas').getContext('webgl2') ? '그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.' : '이 브라우저는 3D 화면을 지원하지 않아요. 최신 크롬이나 사파리로 열어 주세요.'); }, true);
+  addEventListener('error', e => { if (document.body.classList.contains('load') && (e.message || (e.target.tagName === 'SCRIPT' && !e.target.async))) say(document.createElement('canvas').getContext('webgl2') ? '그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.' : '이 브라우저는 3D 화면을 지원하지 않아요. 최신 크롬이나 사파리로 열어 주세요.'); }, true);
   document.querySelector('#gl').addEventListener('webglcontextlost', () => { document.body.classList.add('load'); say('화면이 끊겼어요. 새로고침해 주세요.'); }); }
 </script>
 <script data-goatcounter="https://nekarose.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script async src="https://nekarose.github.io/madgames/more.js" data-game="shorttrack" data-into="#title"></script>
 <script type="module" src="js/game.js"></script>
 </body>
 </html>
