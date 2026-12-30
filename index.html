@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<!-- © 2026 now,labs. All rights reserved. LICENSE.txt -->
 <meta charset="utf-8">
 <title>쇼트트랙</title>
 <meta name="description" content="추월과 막기로 겨루는 3D 쇼트트랙. 500 m부터 1500 m 개인전, 4인조 계주 2000 m까지. 설치 없이 브라우저에서 바로.">
@@ -47,7 +48,7 @@
 
 <div id="pad">
   <div class="l"><button data-k="left" aria-label="인코스로">◀<small>인코스</small></button><button data-k="right" aria-label="아웃코스로">▶<small>아웃코스</small></button></div>
-  <div class="r"><button data-k="block" class="blk">막기</button><button data-k="act" class="act">추월</button><button data-k="push" class="push">코너</button></div>
+  <div class="r"><button data-k="block" class="blk">막기</button><button data-k="act" class="act">추월</button><button data-k="push" class="push"><span>코너</span></button></div>
 </div>
 <button id="menuBtn" aria-label="일시정지"><i></i><i></i></button>
 
@@ -79,6 +80,7 @@
   <h2>조작과 요령</h2>
   <dl>
     <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>인코스 · 아웃코스로 줄을 바꾼다</dd>
+    <dt><kbd data-t="출발">Space</kbd></dt><dd><b class="c">출발</b> 「준비」에 꾹 누르고 총소리에 뗀다. 안 누르면 조금 늦게 저절로 나간다</dd>
     <dt><kbd data-t="코너">Space</kbd></dt><dd><b class="c">코너</b> 긴 막대가 오면 꾹 눌러 버티고, 끝나면 떼서 치고 나간다. 안 누르면 바깥으로 밀린다. 직선은 알아서 달린다</dd>
     <dt><kbd data-t="추월">J</kbd></dt><dd><b class="c">추월</b> 기세 한 칸으로 순간 가속. 결승선 앞에서는 날 내밀기, 계주에서는 밀어 주기</dd>
     <dt><kbd data-t="막기">K</kbd></dt><dd><b class="r">막기</b> 뒤에서 치고 나오는 상대의 길을 먼저 막는다. 성공하면 기세를 얻는다</dd>
@@ -86,6 +88,7 @@
   </dl>
   <ul>
     <li>앞사람 바로 뒤에 붙으면 바람을 덜 맞고 <b>기세</b>가 찬다.</li>
+    <li><b>체력</b>은 코너를 놓치거나 추월에 실패하면 줄고, 앞사람 뒤에 붙으면 덜 쓴다.</li>
     <li>얼음에 <b class="c">푸른 길</b>이 열리면 그쪽으로 추월할 틈이다.</li>
     <li>화면 위 <b>뒤 거울</b>에 붉은 테가 뜨면 막을 때다. 나란해진 뒤에 막으면 반칙이다. 두 번이면 실격.</li>
     <li>코너를 안쪽에 붙어 돌면 길이 막혀 지키기 좋고, 넓게 들어가면 더 빠르다.</li>
@@ -132,12 +135,7 @@
 <div id="boot"><h1>쇼트트랙</h1><div><i></i></div><p>얼음을 얼리는 중</p></div>
 <noscript><style>#boot{display:none!important}</style><p style="position:fixed;inset:0;z-index:50;display:grid;place-content:center;text-align:center">자바스크립트를 켜야 할 수 있는 게임이에요.</p></noscript>
 <script src="js/i18n.js"></script>
-<script>
-// game.js 가 시작도 못 하고 멈추면 까닭을 알린다
-{ const say = t => { document.querySelector('#boot p').textContent = $t(t); };
-  addEventListener('error', e => { if (document.body.classList.contains('load') && (e.message || (e.target.tagName === 'SCRIPT' && !e.target.async))) say(document.createElement('canvas').getContext('webgl2') ? '그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.' : '이 브라우저는 3D 화면을 지원하지 않아요. 최신 크롬이나 사파리로 열어 주세요.'); }, true);
-  document.querySelector('#gl').addEventListener('webglcontextlost', () => { document.body.classList.add('load'); say('화면이 끊겼어요. 새로고침해 주세요.'); }); }
-</script>
+<script>{const say=t=>{document.querySelector("#boot p").textContent=$t(t)};addEventListener("error",e=>{document.body.classList.contains("load")&&(e.message||e.target.tagName==="SCRIPT"&&!e.target.async)&&say(document.createElement("canvas").getContext("webgl2")?"그래픽을 불러오지 못했어요. 새로고침하거나 최신 브라우저로 열어 주세요.":"이 브라우저는 3D 화면을 지원하지 않아요. 최신 크롬이나 사파리로 열어 주세요.")},!0),document.querySelector("#gl").addEventListener("webglcontextlost",()=>{document.body.classList.add("load"),say("화면이 끊겼어요. 새로고침해 주세요.")})}</script>
 <script data-goatcounter="https://nekarose.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script async src="https://nekarose.github.io/madgames/more.js" data-game="shorttrack" data-into="#title"></script>
 <script type="module" src="js/game.js"></script>
