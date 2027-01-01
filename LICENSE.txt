@@ -21,3 +21,4 @@ Third-party materials
 - Black Han Sans, Pretendard: SIL Open Font License 1.1 (vendor/FONT_LICENSE.txt)
 - Body and head base shapes: MakeHuman, CC0
 - Crowd sounds: freesound 653920 (IENBA), 268932 (icmusic), 719952 (blurry_bear), CC0
+- Start calls: synthetic voice made with Qwen3-TTS VoiceDesign (Apache 2.0)

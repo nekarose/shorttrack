@@ -35,9 +35,9 @@
   <div id="cue"><i></i><b></b><kbd></kbd></div>
   <div id="ring"><i></i></div>
   <div id="gear">
-    <div id="spd"><b>0</b><span>km/h</span></div>
-    <div id="lane"><b></b><kbd data-t="코너">Space</kbd><div><em><span>꾹</span><span>떼기</span></em><i></i></div><u></u></div>
-    <div id="bars"><div id="ki"><i></i><i></i><i></i><span>기세</span></div><div id="st"><i></i><span>체력</span></div></div>
+    <div id="spd"><em></em><b>0</b><span>km/h</span></div>
+    <div id="lane"><b></b><kbd data-t="코너">Space</kbd><div><em>톡</em><i></i></div><u></u></div>
+    <div id="bars"><div id="ki"><i></i><i></i><i></i><span>기세</span></div><div id="st"><i></i><u></u><span>체력</span></div></div>
   </div>
   <div id="pop"></div>
   <div id="coach"><kbd></kbd><b></b></div>
@@ -47,8 +47,8 @@
 <div id="call"></div>
 
 <div id="pad">
-  <div class="l"><button data-k="left" aria-label="인코스로">◀<small>인코스</small></button><button data-k="right" aria-label="아웃코스로">▶<small>아웃코스</small></button></div>
-  <div class="r"><button data-k="block" class="blk">막기</button><button data-k="act" class="act">추월</button><button data-k="push" class="push"><span>코너</span></button></div>
+  <div class="l"><button data-k="up" class="up">▲<small>전력</small></button><button data-k="left" aria-label="인코스로">◀<small>인코스</small></button><button data-k="right" aria-label="아웃코스로">▶<small>아웃코스</small></button><button data-k="down" class="dn">▼<small>쉬기</small></button></div>
+  <div class="r"><button data-k="block" class="blk">막기</button><button data-k="act" class="act">추월</button><button data-k="push" class="push"><span>톡</span></button></div>
 </div>
 <button id="menuBtn" aria-label="일시정지"><i></i><i></i></button>
 
@@ -79,17 +79,18 @@
 <section id="help" class="scr veil" hidden>
   <h2>조작과 요령</h2>
   <dl>
-    <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>인코스 · 아웃코스로 줄을 바꾼다</dd>
-    <dt><kbd data-t="출발">Space</kbd></dt><dd><b class="c">출발</b> 「준비」에 꾹 누르고 총소리에 뗀다. 안 누르면 조금 늦게 저절로 나간다</dd>
-    <dt><kbd data-t="코너">Space</kbd></dt><dd><b class="c">코너</b> 긴 막대가 오면 꾹 눌러 버티고, 끝나면 떼서 치고 나간다. 안 누르면 바깥으로 밀린다. 직선은 알아서 달린다</dd>
-    <dt><kbd data-t="추월">J</kbd></dt><dd><b class="c">추월</b> 기세 한 칸으로 순간 가속. 결승선 앞에서는 날 내밀기, 계주에서는 밀어 주기</dd>
+    <dt><kbd data-t="◀">A ←</kbd><kbd data-t="▶">D →</kbd></dt><dd><b class="c">길</b> 앞사람 옆으로 나가 빈 길을 찾는다. 얼음이 푸르게 밝은 쪽이 빈 길이다</dd>
+    <dt><kbd data-t="▲">W ↑</kbd><kbd data-t="▼">S ↓</kbd></dt><dd><b class="a">힘 조절</b> 위는 전력, 놓으면 순항, 아래는 힘을 아낀다. 내내 전력이면 금세 지친다</dd>
+    <dt><kbd data-t="출발">Space</kbd></dt><dd><b class="c">출발</b> 「Ready」에 꾹 누르고 총소리에 뗀다. 안 누르면 조금 늦게 저절로 나간다</dd>
+    <dt><kbd data-t="코너">Space</kbd></dt><dd><b class="c">코너</b> 알아서 돈다. 코너 끝에 맞춰 톡 누르면 치고 나가고 기세도 찬다. 안 눌러도 벌은 없다</dd>
+    <dt><kbd data-t="추월">J</kbd></dt><dd><b class="c">추월</b> 기세 한 칸으로 순간 가속. 계주 교대와 결승선 앞에서는 밀기, 날 내밀기로 바뀐다</dd>
     <dt><kbd data-t="막기">K</kbd></dt><dd><b class="r">막기</b> 뒤에서 치고 나오는 상대의 길을 먼저 막는다. 성공하면 기세를 얻는다</dd>
     <dt class="kb"><kbd>C</kbd></dt><dd class="kb">시점 바꾸기</dd>
   </dl>
   <ul>
-    <li>앞사람 바로 뒤에 붙으면 바람을 덜 맞고 <b>기세</b>가 찬다.</li>
-    <li><b>체력</b>은 코너를 놓치거나 추월에 실패하면 줄고, 앞사람 뒤에 붙으면 덜 쓴다.</li>
-    <li>얼음에 <b class="c">푸른 길</b>이 열리면 그쪽으로 추월할 틈이다.</li>
+    <li>앞사람 바로 뒤 노란 자리에서 기세가 가장 빨리 찬다. 옆으로 나와 길을 볼 때도, 코너 끝 톡을 맞혀도 조금씩 찬다.</li>
+    <li>체력 막대의 흰 금이 지금 남아 있어야 할 양이다. 더 남았으면 전력으로, 모자라면 놓는다. 아낀 체력은 막판에 쏟는다.</li>
+    <li>500 m 는 처음부터 앞서는 편이 좋고, 먼 거리에서 앞장서면 맞바람을 맞으니 뒤에 붙어 아끼다 나간다.</li>
     <li>화면 위 <b>뒤 거울</b>에 붉은 테가 뜨면 막을 때다. 나란해진 뒤에 막으면 반칙이다. 두 번이면 실격.</li>
     <li>코너를 안쪽에 붙어 돌면 길이 막혀 지키기 좋고, 넓게 들어가면 더 빠르다.</li>
   </ul>
@@ -125,7 +126,7 @@
   <p class="ev"></p><h2></h2><p class="why"></p><p class="pt"></p>
   <ol></ol>
   <dl></dl>
-  <div class="go"><button id="again">다시 달리기</button><button id="home" class="ghost">종목 고르기</button><button id="brag" class="ghost">내 선수 카드</button><a id="news" class="txt" href="https://www.instagram.com/nowlabs77/" target="_blank" rel="noopener">앱 소식 받기</a></div>
+  <div class="go"><button id="again">다시 달리기</button><button id="home" class="ghost">종목 고르기</button><button id="brag" class="ghost">내 선수 카드</button><a id="tox" class="ghost" href="https://x.com/intent/post" target="_blank" rel="noopener">X에 자랑하기</a><a id="news" class="txt" href="https://www.instagram.com/nowlabs77/" target="_blank" rel="noopener">앱 소식 받기</a></div>
 </section>
 
 <section id="share" class="scr veil" hidden>
